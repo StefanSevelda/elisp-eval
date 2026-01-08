@@ -4,7 +4,7 @@
 
 ```bash
 # Clone the repository
-git clone <repository-url> ~/elisp-eval
+git clone https://github.com/StefanSevelda/elisp-eval.git ~/elisp-eval
 cd ~/elisp-eval
 
 # Copy to your bin directory
