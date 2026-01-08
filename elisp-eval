@@ -1,0 +1,49 @@
+#!/bin/bash
+# elisp-eval - Emacs Lisp CLI tool for evaluation, inspection, and analysis
+# Usage: elisp-eval OPERATION [PROJECT_ROOT] [ARGS...]
+
+set -euo pipefail
+
+# Helper file location
+HELPER_FILE="/Users/stefansevelda/bin/elisp-eval-helper.el"
+
+# Verify helper file exists
+if [ ! -f "$HELPER_FILE" ]; then
+    echo '{"status":"error","message":"Helper file not found: '"$HELPER_FILE"'"}' >&2
+    exit 1
+fi
+
+# Parse arguments
+if [ $# -lt 1 ]; then
+    echo '{"status":"error","message":"Usage: elisp-eval OPERATION [PROJECT_ROOT] [ARGS...]"}' >&2
+    exit 1
+fi
+
+OPERATION="$1"
+shift
+
+# Get project root (default to current directory)
+PROJECT_ROOT="${1:-.}"
+shift || true
+
+# Validate operation
+case "$OPERATION" in
+    eval|describe|find-definition|lint|list-symbols)
+        ;;
+    *)
+        echo '{"status":"error","message":"Unknown operation: '"$OPERATION"'"}' >&2
+        exit 1
+        ;;
+esac
+
+# Build Emacs command with proper load-path setup
+# shellcheck disable=SC2086
+exec emacs --batch \
+    --eval "(setq debug-on-error nil)" \
+    --eval "(setq inhibit-message t)" \
+    --eval "(add-to-list 'load-path \"$PROJECT_ROOT\")" \
+    --eval "(add-to-list 'load-path (expand-file-name \"autoload\" \"$PROJECT_ROOT\"))" \
+    --load "$HELPER_FILE" \
+    --eval "(elisp-eval-load-project \"$PROJECT_ROOT\")" \
+    --eval "(elisp-eval-main)" \
+    -- "$OPERATION" "$@"
